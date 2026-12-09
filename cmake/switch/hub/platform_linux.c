@@ -13,6 +13,9 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 #ifdef ALICEHUB_HUB_APP
 #include "hub.h"
@@ -70,10 +73,21 @@ static void trim_trailing_slashes(char *path)
 static bool get_exe_dir(char out[HUB_PATH_SIZE])
 {
     char exe[HUB_PATH_SIZE];
+#ifdef __APPLE__
+    char raw[PATH_MAX];
+    uint32_t raw_size = (uint32_t)sizeof(raw);
+    if (_NSGetExecutablePath(raw, &raw_size) != 0)
+        return false;
+    if (!realpath(raw, exe))
+        return false;
+    if (strlen(exe) >= sizeof(exe))
+        return false;
+#else
     ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
     if (len <= 0 || (size_t)len >= sizeof(exe))
         return false;
     exe[len] = '\0';
+#endif
     char *slash = strrchr(exe, '/');
     if (!slash)
         return false;
@@ -252,6 +266,13 @@ static void resolve_root_once(void)
     } else {
         const char *xdg = getenv("XDG_DATA_HOME");
         const char *home = getenv("HOME");
+#ifdef __APPLE__
+        if (home && home[0] == '/' &&
+            (size_t)snprintf(candidate, sizeof(candidate),
+                             "%s/Library/Application Support/AliceHub", home) < sizeof(candidate)) {
+            strcpy(resolved_root, candidate);
+        } else
+#endif
         if (xdg && xdg[0] == '/' &&
             (size_t)snprintf(candidate, sizeof(candidate), "%s/AliceHub", xdg) < sizeof(candidate)) {
             strcpy(resolved_root, candidate);
@@ -409,12 +430,20 @@ bool hub_engine_path(char out[HUB_PATH_SIZE], HubEngine engine)
 
 const char *hub_platform_badge(void)
 {
+#ifdef __APPLE__
+    return "MACOS HUB";
+#else
     return "LINUX HUB";
+#endif
 }
 
 const char *hub_platform_name(void)
 {
+#ifdef __APPLE__
+    return "macOS";
+#else
     return "Linux";
+#endif
 }
 
 const char *hub_storage_label(void)

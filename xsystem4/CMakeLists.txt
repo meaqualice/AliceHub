@@ -15,7 +15,7 @@ if(NINTENDO_SWITCH)
 endif()
 
 include(FetchContent)
-if(ALICEHUB_LINUX)
+if(ALICEHUB_LINUX AND NOT ALICEHUB_MACOS)
   include(CheckCSourceCompiles)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(CGLM IMPORTED_TARGET cglm)
@@ -67,6 +67,48 @@ if(ALICEHUB_LINUX)
   find_package(PNG REQUIRED)
   find_package(ZLIB REQUIRED)
   find_package(Threads REQUIRED)
+elseif(ALICEHUB_MACOS)
+  # macOS has no GLES; the engine uses its desktop OpenGL 3.2 core path.
+  set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+  set(CGLM_SHARED OFF CACHE BOOL "" FORCE)
+  set(CGLM_STATIC ON CACHE BOOL "" FORCE)
+  FetchContent_Declare(
+    cglm
+    URL https://github.com/recp/cglm/archive/refs/tags/v0.9.2.tar.gz
+    URL_HASH SHA1=cb8472aa8c2ab67b66378dbaf10c2c7368d4e4c3
+  )
+  FetchContent_MakeAvailable(cglm)
+  target_compile_definitions(cglm PUBLIC CGLM_ALL_UNALIGNED)
+  set(XSYS4_CGLM_TARGET cglm)
+  # Use the libffi shipped with the macOS SDK (headers live in <sdk>/usr/include/ffi).
+  find_path(ALICEHUB_FFI_INCLUDE_DIR ffi.h
+    PATHS "${CMAKE_OSX_SYSROOT}/usr/include/ffi" NO_DEFAULT_PATH)
+  if(NOT ALICEHUB_FFI_INCLUDE_DIR)
+    execute_process(COMMAND xcrun --show-sdk-path
+      OUTPUT_VARIABLE _alicehub_sdk OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    find_path(ALICEHUB_FFI_INCLUDE_DIR ffi.h
+      PATHS "${_alicehub_sdk}/usr/include/ffi" NO_DEFAULT_PATH)
+  endif()
+  if(NOT ALICEHUB_FFI_INCLUDE_DIR)
+    message(FATAL_ERROR "libffi headers (ffi/ffi.h) not found in the macOS SDK")
+  endif()
+  find_library(ALICEHUB_FFI_LIBRARY ffi REQUIRED)
+  add_library(alicehub_ffi INTERFACE)
+  target_include_directories(alicehub_ffi INTERFACE "${ALICEHUB_FFI_INCLUDE_DIR}")
+  target_link_libraries(alicehub_ffi INTERFACE "${ALICEHUB_FFI_LIBRARY}")
+  set(XSYS4_FFI_TARGET alicehub_ffi)
+  find_package(Freetype REQUIRED)
+  if(NOT TARGET SDL2::SDL2)
+    find_package(SDL2 REQUIRED)
+  endif()
+  set(XSYS4_SDL2_TARGET SDL2::SDL2)
+  find_package(PNG REQUIRED)
+  find_package(ZLIB REQUIRED)
+  find_package(Threads REQUIRED)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(SNDFILE REQUIRED IMPORTED_TARGET sndfile)
+  set(XSYS4_SNDFILE_TARGET PkgConfig::SNDFILE)
+  set(LINUX_SNDFILE_HAS_OPUS ON)
 else()
   if(ALICEHUB_IOS OR NINTENDO_SWITCH)
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
@@ -125,7 +167,7 @@ elseif(NINTENDO_SWITCH)
   file(COPY shaders DESTINATION "${romfs}")
   alicehub_switch_package(xsystem4 "${romfs}")
   target_sources(xsystem4 PRIVATE ../cmake/switch/hub/runtime_menu_system4.c)
-elseif(ALICEHUB_LINUX)
+elseif(ALICEHUB_LINUX OR ALICEHUB_MACOS)
   add_executable(xsystem4)
   target_compile_definitions(xsystem4 PRIVATE
     ALICEHUB_LINUX
@@ -154,8 +196,10 @@ endif()
 
 target_compile_definitions(xsystem4 PRIVATE
   _DEFAULT_SOURCE
-  USE_GLES
   )
+if(NOT ALICEHUB_MACOS)
+  target_compile_definitions(xsystem4 PRIVATE USE_GLES)
+endif()
 
 target_include_directories(xsystem4 PRIVATE include)
 
@@ -375,8 +419,14 @@ elseif(NINTENDO_SWITCH)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(SWITCH_GLES REQUIRED IMPORTED_TARGET glesv2)
   target_link_libraries(xsystem4 PRIVATE PkgConfig::SWITCH_GLES EGL glapi drm_nouveau stdc++)
-elseif(ALICEHUB_LINUX)
-  target_link_libraries(xsystem4 PRIVATE PkgConfig::LINUX_GLES PNG::PNG Threads::Threads ${CMAKE_DL_LIBS})
+elseif(ALICEHUB_LINUX OR ALICEHUB_MACOS)
+  if(ALICEHUB_MACOS)
+    pkg_check_modules(GLEW REQUIRED IMPORTED_TARGET glew)
+    target_link_libraries(xsystem4 PRIVATE
+      PkgConfig::GLEW "-framework OpenGL" PNG::PNG Threads::Threads)
+  else()
+    target_link_libraries(xsystem4 PRIVATE PkgConfig::LINUX_GLES PNG::PNG Threads::Threads ${CMAKE_DL_LIBS})
+  endif()
   install(DIRECTORY fonts shaders DESTINATION share/alicehub/xsystem4)
 else()
   target_link_libraries(xsystem4 PRIVATE GLESv3)

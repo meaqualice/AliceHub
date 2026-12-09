@@ -34,7 +34,7 @@
 #include <signal.h>
 #if !defined(__SWITCH__)
 #define HAVE_POSIX_CRASH_HANDLER
-#ifndef ALICEHUB_IOS
+#if !defined(ALICEHUB_IOS) && !defined(__APPLE__)
 #include <ucontext.h>
 #endif
 #include <dlfcn.h>
@@ -1299,7 +1299,9 @@ static void write_crash_report(const char *kind, const char *msg, int sig,
 		cbuf_put_hex(crash_report_buf, cap, &off, si ? (uint64_t)(uintptr_t)si->si_addr : 0, 16);
 		cbuf_puts(crash_report_buf, cap, &off, "\n");
 
-#ifndef ALICEHUB_IOS
+#if !defined(ALICEHUB_IOS) && !defined(__APPLE__)
+		/* Darwin's mcontext_t lives behind a pointer and a different ABI;
+		 * skip register capture there (the backtrace is still emitted). */
 		ucontext_t *uc = (ucontext_t *)ucontext_ptr;
 		if (uc) {
 #if defined(__aarch64__)

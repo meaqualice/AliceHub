@@ -202,7 +202,11 @@ static const GLchar glsl_preamble[] =
 	"precision highp sampler2D;\n"
 	"precision highp usampler2D;\n";
 #else
+#ifdef __APPLE__
+	"#version 150\n";
+#else
 	"#version 140\n";
+#endif
 #endif
 
 /*
@@ -1617,7 +1621,12 @@ int gfx_init(void)
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 #else
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef __APPLE__
+	/* macOS only offers 3.2+ core profiles (GL 4.1 max). */
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
+#else
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+#endif
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 #endif
 
