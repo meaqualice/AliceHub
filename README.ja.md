@@ -20,7 +20,7 @@
 
 ---
 
-**AliceHub** は、アリスソフトの **System 1–4** 作品を **Android・iOS / iPadOS・Nintendo Switch（Homebrew）・Linux（Steam Deck 対応）** でネイティブ実行・管理するオープンソースランチャーです。SDL2 でネイティブ動作し、Wine・Winlator・x86 変換は不要です。**ゲームデータは含まれません**。利用権のあるゲームファイルをご用意ください。
+**AliceHub** は、アリスソフトの **System 1–4** 作品を **Android・iOS / iPadOS・Nintendo Switch（Homebrew）・Linux（Steam Deck 対応）・macOS（実験的）** でネイティブ実行・管理するオープンソースランチャーです。SDL2 でネイティブ動作し、Wine・Winlator・x86 変換は不要です。**ゲームデータは含まれません**。利用権のあるゲームファイルをご用意ください。
 
 ## ダウンロード・公式セルフホストストア
 
@@ -32,6 +32,7 @@
 | **iOS / iPadOS** | iOS 15+ · `arm64` | `*.ipa`（未署名・要サイドロード） | [SideStore / AltStore](https://store.000.moe/#sidestore)：`https://store.000.moe/altstore/source.json` |
 | **Nintendo Switch** | Homebrew（アプリモード推奨） | `*.zip`（4つの NRO を `/switch/` へ） | [HBAS](https://store.000.moe/#hbas)：`https://store.000.moe/hbas`（[`repos.json`](https://store.000.moe/hbas/repos.json)） |
 | **Linux** | Ubuntu 22.04+ / Debian 12+ / Arch / Fedora / Steam Deck · `x86_64`（glibc 2.35+） | `*.AppImage`（単一ファイルで直接実行） | [GitHub Releases](https://github.com/TomorrowX6/AliceHub/releases/latest) / [store.000.moe](https://store.000.moe/#linux) |
+| **macOS**（実験的） | macOS 13+ · `arm64` | 未配布（下記のソースビルドが必要） | — |
 
 - **F-Droid SHA-256 フィンガープリント**：`48620D9F64F02B26196550D138B7014D24B3C22C2C2DC168F0838ACC454ACDFA`
 - **Switch HBAS**：[`repos.json`](https://store.000.moe/hbas/repos.json) を SD カードの `/switch/appstore/.get/repos.json` へ配置するか、既存ファイルへリポジトリを追加してください。
@@ -50,11 +51,12 @@
 - **iOS / iPadOS**：SideStore・AltStore・Sideloadly 等で署名してサイドロードし、アプリ内インポートまたは「ファイル」アプリで `AliceHub → Games` へ配置して起動します。
 - **Nintendo Switch**：`AliceHub.nro`・`system3.nro`・`xsystem35.nro`・`xsystem4.nro` を SD カードの `/switch/` に配置し、アプリモードで **AliceHub** を起動。**Y** で設定からローカル取り込み、または `/switch/alicehub/<system3|xsystem35|xsystem4>/games/<ゲーム>/` へ配置します。プレイ中は **L + R**（Joy-Con 横持ち時は **SL + SR**）でメニューを開けます。
 - **Linux（Steam Deck 対応）**：`AliceHub-*.AppImage` をダウンロード後、`chmod +x AliceHub-*.AppImage && ./AliceHub-*.AppImage` で起動します。データは既定で `~/.local/share/AliceHub` に保存されます（環境変数 `ALICEHUB_DATA_DIR` で変更可能）。プレイ中は **F1** またはコントローラーの **LB + RB** でゲーム内メニューを開けます。
+- **macOS（実験的）**：下記の手順でソースから `AliceHub.app` をビルドして起動します（未署名のため初回は右クリック→「開く」）。データとゲームは既定で `~/Library/Application Support/AliceHub` に保存されます。
 
 > 各プラットフォームとも**オンラインダウンロード**は初期状態で無効です。設定で規約に同意してから有効化できます。
 
 <details>
-<summary><strong>ソースからのビルド（Android / iOS / Nintendo Switch / Linux）</strong></summary>
+<summary><strong>ソースからのビルド（Android / iOS / Nintendo Switch / Linux / macOS）</strong></summary>
 
 ### Android APK
 
@@ -99,6 +101,20 @@ cmake --build build-linux --parallel
 ./cmake/linux/build-appimage.sh build-linux AliceHub-x86_64.AppImage
 # 出力：AliceHub-x86_64.AppImage
 ```
+
+### macOS（実験的）
+
+macOS 13+（arm64）・Xcode Command Line Tools・CMake 3.18+・Ninja・[Homebrew](https://brew.sh/)・Pillow 入りの Python 3 が必要です：
+
+```bash
+brew install cmake ninja glew libsndfile sdl2_mixer bison
+python3 -m pip install --user pillow
+./cmake/macos/build-app.sh
+# 出力：build-macos/AliceHub.app
+open build-macos/AliceHub.app
+```
+
+> macOS 版は現在**実験的**です：未署名・未公証、Homebrew の動的ライブラリに依存し、ゲームでの全体的な回帰テストは未実施です。詳細は [cmake/macos/README.md](cmake/macos/README.md) を参照してください。
 
 </details>
 

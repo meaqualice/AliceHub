@@ -20,7 +20,7 @@
 
 ---
 
-**AliceHub** is an open-source launcher and game manager for running AliceSoft **System 1–4** titles natively on **Android, iOS / iPadOS, Nintendo Switch (homebrew), and Linux (including Steam Deck)** via SDL2 — no Wine, Winlator, or x86 translation. **No game files are included**; use files you have the right to use.
+**AliceHub** is an open-source launcher and game manager for running AliceSoft **System 1–4** titles natively on **Android, iOS / iPadOS, Nintendo Switch (homebrew), Linux (including Steam Deck), and macOS (experimental)** via SDL2 — no Wine, Winlator, or x86 translation. **No game files are included**; use files you have the right to use.
 
 ## Download & Self-Hosted Repositories
 
@@ -32,6 +32,7 @@ Download from the [website](https://alice.000.moe/), [latest release](https://gi
 | **iOS / iPadOS** | iOS 15+ · `arm64` | `*.ipa` (unsigned; sign & sideload) | [SideStore / AltStore](https://store.000.moe/#sidestore): `https://store.000.moe/altstore/source.json` |
 | **Nintendo Switch** | Homebrew (app mode recommended) | `*.zip` (extract 4 NROs to `/switch/`) | [HBAS](https://store.000.moe/#hbas): `https://store.000.moe/hbas` ([`repos.json`](https://store.000.moe/hbas/repos.json)) |
 | **Linux** | Ubuntu 22.04+ / Debian 12+ / Arch / Fedora / Steam Deck · `x86_64` (glibc 2.35+) | `*.AppImage` (portable single-file) | [GitHub Releases](https://github.com/TomorrowX6/AliceHub/releases/latest) / [store.000.moe](https://store.000.moe/#linux) |
+| **macOS** (experimental) | macOS 13+ · `arm64` | No release yet; build from source (below) | — |
 
 - **F-Droid SHA-256 fingerprint**: `48620D9F64F02B26196550D138B7014D24B3C22C2C2DC168F0838ACC454ACDFA`
 - **Switch HBAS**: Place [`repos.json`](https://store.000.moe/hbas/repos.json) at `/switch/appstore/.get/repos.json` on your SD card, or add the repo URL to your existing file.
@@ -50,11 +51,12 @@ Download from the [website](https://alice.000.moe/), [latest release](https://gi
 - **iOS / iPadOS**: Sideload the IPA with SideStore, AltStore, or Sideloadly, then import games in-app or copy game folders into `AliceHub → Games` via Files.
 - **Nintendo Switch**: Copy `AliceHub.nro`, `system3.nro`, `xsystem35.nro`, and `xsystem4.nro` to `/switch/`, launch **AliceHub** in application mode, and press **Y** to import from SD card (or place games under `/switch/alicehub/<system3|xsystem35|xsystem4>/games/<game>/`). Press **L + R** in-game (**SL + SR** on a sideways Joy-Con) for the menu.
 - **Linux (including Steam Deck)**: Run `chmod +x AliceHub-*.AppImage && ./AliceHub-*.AppImage` to launch directly. Data and games are stored in `~/.local/share/AliceHub` by default (override with the `ALICEHUB_DATA_DIR` environment variable). Press **F1** or **LB + RB** on a controller in-game to open the menu.
+- **macOS (experimental)**: Build `AliceHub.app` from source (below) and double-click it (first launch: right-click → Open, the app is unsigned). Data and games live in `~/Library/Application Support/AliceHub` by default.
 
 > **Online download** is disabled by default on all platforms and can be enabled in Settings after accepting the terms.
 
 <details>
-<summary><strong>Build from Source (Android / iOS / Nintendo Switch / Linux)</strong></summary>
+<summary><strong>Build from Source (Android / iOS / Nintendo Switch / Linux / macOS)</strong></summary>
 
 ### Android APK
 
@@ -99,6 +101,20 @@ cmake --build build-linux --parallel
 ./cmake/linux/build-appimage.sh build-linux AliceHub-x86_64.AppImage
 # Output: AliceHub-x86_64.AppImage
 ```
+
+### macOS (experimental)
+
+Requires macOS 13+ (arm64), Xcode Command Line Tools, CMake 3.18+, Ninja, [Homebrew](https://brew.sh/), and Python 3 with Pillow:
+
+```bash
+brew install cmake ninja glew libsndfile sdl2_mixer bison
+python3 -m pip install --user pillow
+./cmake/macos/build-app.sh
+# Output: build-macos/AliceHub.app
+open build-macos/AliceHub.app
+```
+
+> The macOS build is **experimental**: unsigned, not notarized, linked against Homebrew dylibs, and not yet fully regression-tested with games. See [cmake/macos/README.md](cmake/macos/README.md).
 
 </details>
 
